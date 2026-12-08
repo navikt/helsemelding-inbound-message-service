@@ -77,7 +77,7 @@ class NotificationService(
                 metrics.registerIncomingMessageFailed(ErrorTypeTag.MISSING_EXTERNAL_MESSAGE_ID)
             }
             messageRepository.findByExternalMessageId(externalMessageId) == null -> {
-                outcomeService.recordProcessing(externalMessageId) {
+                outcomeService.processAndRecord(externalMessageId) {
                     processNewMessage(externalMessageId, notification.notificationReceiverHerId)
                 }
             }

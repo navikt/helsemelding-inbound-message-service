@@ -23,7 +23,7 @@ internal class MessageService(
     fun handle(xml: String): Job = scope.launch(Dispatchers.IO) {
         val trackingId = Uuid.random()
         Either.catch {
-            outcomeService.recordProcessing(trackingId) { messageProcessor.process(xml) }
+            outcomeService.processAndRecord(trackingId) { messageProcessor.process(xml) }
         }
             .onLeft { failure ->
                 log.error(failure) { "Failed processing submitted message with tracking id: $trackingId" }

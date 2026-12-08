@@ -18,7 +18,7 @@ class MessageOutcomeService(
     private val messageRepository: MessageRepository,
     private val metrics: Metrics
 ) {
-    suspend fun recordProcessing(
+    suspend fun processAndRecord(
         trackingId: Uuid,
         process: suspend () -> MessageProcessingOutcome
     ): MessageProcessingOutcome = metrics.measureIncomingMessageProcessing {
