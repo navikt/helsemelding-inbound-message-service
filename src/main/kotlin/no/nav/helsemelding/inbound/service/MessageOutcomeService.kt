@@ -14,7 +14,7 @@ import kotlin.uuid.Uuid
 
 private val log = KotlinLogging.logger {}
 
-class MessageProcessingOutcomeRecorder(
+class MessageOutcomeService(
     private val messageRepository: MessageRepository,
     private val metrics: Metrics
 ) {

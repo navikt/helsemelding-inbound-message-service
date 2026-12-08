@@ -15,15 +15,15 @@ private val log = KotlinLogging.logger {}
 
 internal class MessageService(
     private val scope: CoroutineScope,
-    private val messageProcessor: MessageProcessor,
-    private val outcomeRecorder: MessageProcessingOutcomeRecorder,
+    private val messageProcessor: MessageProcessorService,
+    private val outcomeService: MessageOutcomeService,
     private val statusPublisher: StatusPublisher,
     private val metrics: Metrics
 ) {
     fun handle(xml: String): Job = scope.launch(Dispatchers.IO) {
         val trackingId = Uuid.random()
         Either.catch {
-            outcomeRecorder.recordProcessing(trackingId) { messageProcessor.process(xml) }
+            outcomeService.recordProcessing(trackingId) { messageProcessor.process(xml) }
         }
             .onLeft { failure ->
                 log.error(failure) { "Failed processing submitted message with tracking id: $trackingId" }

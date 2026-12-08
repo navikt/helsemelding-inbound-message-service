@@ -37,8 +37,8 @@ private val log = KotlinLogging.logger {}
 
 class NotificationService(
     private val ediAdapterClient: EdiAdapterClient,
-    private val messageProcessor: MessageProcessor,
-    private val outcomeRecorder: MessageProcessingOutcomeRecorder,
+    private val messageProcessor: MessageProcessorService,
+    private val outcomeService: MessageOutcomeService,
     private val metrics: Metrics,
     private val messageRepository: MessageRepository
 ) {
@@ -77,7 +77,7 @@ class NotificationService(
                 metrics.registerIncomingMessageFailed(ErrorTypeTag.MISSING_EXTERNAL_MESSAGE_ID)
             }
             messageRepository.findByExternalMessageId(externalMessageId) == null -> {
-                outcomeRecorder.recordProcessing(externalMessageId) {
+                outcomeService.recordProcessing(externalMessageId) {
                     processNewMessage(externalMessageId, notification.notificationReceiverHerId)
                 }
             }

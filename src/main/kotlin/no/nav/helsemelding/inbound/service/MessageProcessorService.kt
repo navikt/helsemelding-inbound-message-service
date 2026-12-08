@@ -27,7 +27,7 @@ import no.nav.helsemelding.messageconverter.model.Attachment as ConverterAttachm
 
 private val log = KotlinLogging.logger {}
 
-class MessageProcessor(
+class MessageProcessorService(
     private val messagePublisher: MessagePublisher,
     private val attachmentClient: AttachmentClient,
     private val messageConverter: MsgHeadMessageConverter,

@@ -22,8 +22,8 @@ import no.nav.helsemelding.inbound.plugin.configureRoutes
 import no.nav.helsemelding.inbound.publisher.DialogMessagePublisher
 import no.nav.helsemelding.inbound.publisher.StatusMessagePublisher
 import no.nav.helsemelding.inbound.repository.ExposedMessageRepository
-import no.nav.helsemelding.inbound.service.MessageProcessingOutcomeRecorder
-import no.nav.helsemelding.inbound.service.MessageProcessor
+import no.nav.helsemelding.inbound.service.MessageOutcomeService
+import no.nav.helsemelding.inbound.service.MessageProcessorService
 import no.nav.helsemelding.inbound.service.MessageService
 import no.nav.helsemelding.inbound.service.MessageValidationService
 import no.nav.helsemelding.inbound.service.NotificationService
@@ -45,18 +45,18 @@ fun main() = SuspendApp {
             val metrics = CustomMetrics(deps.meterRegistry)
 
             val messageRepository = ExposedMessageRepository(deps.database)
-            val messageProcessor = MessageProcessor(
+            val messageProcessor = MessageProcessorService(
                 DialogMessagePublisher(deps.kafkaPublisher),
                 deps.attachmentClient,
                 MsgHeadMessageConverter(),
                 MessageValidationService(deps.clamAvClient, messageRepository)
             )
-            val outcomeRecorder = MessageProcessingOutcomeRecorder(messageRepository, metrics)
+            val outcomeService = MessageOutcomeService(messageRepository, metrics)
             val scope = coroutineScope(coroutineContext)
             val messageService = MessageService(
                 scope,
                 messageProcessor,
-                outcomeRecorder,
+                outcomeService,
                 StatusMessagePublisher(deps.kafkaPublisher),
                 metrics
             )
@@ -71,7 +71,7 @@ fun main() = SuspendApp {
             val notificationService = NotificationService(
                 deps.ediAdapterClient,
                 messageProcessor,
-                outcomeRecorder,
+                outcomeService,
                 metrics,
                 messageRepository
             )

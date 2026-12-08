@@ -61,8 +61,8 @@ class NotificationServiceSpec : StringSpec(
             repository: MessageRepository = messageRepository
         ): NotificationService = NotificationService(
             ediAdapterClient,
-            MessageProcessor(publisher, attachmentClient, messageConverter, validationService),
-            MessageProcessingOutcomeRecorder(repository, metrics),
+            MessageProcessorService(publisher, attachmentClient, messageConverter, validationService),
+            MessageOutcomeService(repository, metrics),
             metrics,
             repository
         )

@@ -72,8 +72,8 @@ private suspend fun handleMessage(
     val validationService = FakeValidationService().apply { givenValidationResult(validationResult) }
     val service = MessageService(
         this,
-        MessageProcessor(messagePublisher, FakeAttachmentClient(), MsgHeadMessageConverter(), validationService),
-        MessageProcessingOutcomeRecorder(repository, metrics),
+        MessageProcessorService(messagePublisher, FakeAttachmentClient(), MsgHeadMessageConverter(), validationService),
+        MessageOutcomeService(repository, metrics),
         publisher,
         metrics
     )
