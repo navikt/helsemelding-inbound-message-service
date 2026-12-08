@@ -21,11 +21,8 @@ data class Config(
 data class AzureAuth(
     val issuer: String,
     val discoveryUrl: String,
-    val acceptedAudience: String,
-    val security: Security
-) {
-    data class Security(val clientsWithWriteAccess: List<String>)
-}
+    val acceptedAudience: String
+)
 
 data class ClamAv(
     val url: String

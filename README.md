@@ -87,7 +87,6 @@ Failed messages are not retried.
 | `azureAuth.issuer` | Name of the Entra ID authentication provider |
 | `azureAuth.discoveryUrl` | Entra ID discovery URL from `AZURE_APP_WELL_KNOWN_URL` |
 | `azureAuth.acceptedAudience` | Token audience from `AZURE_APP_CLIENT_ID` |
-| `azureAuth.security.clientsWithWriteAccess` | Client IDs allowed to submit messages over HTTP |
 | `kafka.topics.statusMessage` | Processing status topic for HTTP submissions |
 
 Polling settings have been removed. Replace any `POLLER_HER_ID` environment override with
