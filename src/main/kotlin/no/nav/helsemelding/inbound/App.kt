@@ -16,10 +16,15 @@ import no.nav.helsemelding.ediadapter.model.v3.MshConfiguration
 import no.nav.helsemelding.ediadapter.model.v3.ReceiveNotificationChannel.API
 import no.nav.helsemelding.ediadapter.model.v3.SetMshConfigurationsRequest
 import no.nav.helsemelding.inbound.metrics.CustomMetrics
+import no.nav.helsemelding.inbound.plugin.configureAuthentication
 import no.nav.helsemelding.inbound.plugin.configureMetrics
 import no.nav.helsemelding.inbound.plugin.configureRoutes
 import no.nav.helsemelding.inbound.publisher.DialogMessagePublisher
+import no.nav.helsemelding.inbound.publisher.StatusMessagePublisher
 import no.nav.helsemelding.inbound.repository.ExposedMessageRepository
+import no.nav.helsemelding.inbound.service.MessageProcessingOutcomeRecorder
+import no.nav.helsemelding.inbound.service.MessageProcessor
+import no.nav.helsemelding.inbound.service.MessageService
 import no.nav.helsemelding.inbound.service.MessageValidationService
 import no.nav.helsemelding.inbound.service.NotificationService
 import no.nav.helsemelding.inbound.util.coroutineScope
@@ -39,28 +44,37 @@ fun main() = SuspendApp {
 
             val metrics = CustomMetrics(deps.meterRegistry)
 
+            val messageRepository = ExposedMessageRepository(deps.database)
+            val messageProcessor = MessageProcessor(
+                DialogMessagePublisher(deps.kafkaPublisher),
+                deps.attachmentClient,
+                MsgHeadMessageConverter(),
+                MessageValidationService(deps.clamAvClient, messageRepository)
+            )
+            val outcomeRecorder = MessageProcessingOutcomeRecorder(messageRepository, metrics)
+            val scope = coroutineScope(coroutineContext)
+            val messageService = MessageService(
+                scope,
+                messageProcessor,
+                outcomeRecorder,
+                StatusMessagePublisher(deps.kafkaPublisher),
+                metrics
+            )
+
             server(
                 Netty,
                 port = config().server.port.value,
                 preWait = config().server.preWait,
-                module = inboundModule(deps.meterRegistry)
+                module = inboundModule(deps.meterRegistry, messageService)
             )
-
-            val dialogMessagePublisher = DialogMessagePublisher(deps.kafkaPublisher)
-            val messageConverter = MsgHeadMessageConverter()
-            val messageRepository = ExposedMessageRepository(deps.database)
 
             val notificationService = NotificationService(
                 deps.ediAdapterClient,
-                dialogMessagePublisher,
-                deps.attachmentClient,
-                messageConverter,
+                messageProcessor,
+                outcomeRecorder,
                 metrics,
-                messageRepository,
-                MessageValidationService(deps.clamAvClient, messageRepository)
+                messageRepository
             )
-
-            val scope = coroutineScope(coroutineContext)
             notificationService.processNotifications(scope)
 
             awaitCancellation()
@@ -70,11 +84,13 @@ fun main() = SuspendApp {
 }
 
 internal fun inboundModule(
-    meterRegistry: PrometheusMeterRegistry
+    meterRegistry: PrometheusMeterRegistry,
+    messageService: MessageService
 ): Application.() -> Unit {
     return {
         configureMetrics(meterRegistry)
-        configureRoutes(meterRegistry)
+        configureAuthentication()
+        configureRoutes(meterRegistry, messageService)
     }
 }
 

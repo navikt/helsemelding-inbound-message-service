@@ -19,7 +19,7 @@ class CustomMetrics(val registry: MeterRegistry) : Metrics {
 
     override fun registerIncomingMessageReceived() {
         Counter.builder("helsemelding_incoming_messages_received")
-            .description("Number of incoming messages received from NHN")
+            .description("Number of incoming messages received")
             .register(registry)
             .increment()
     }

@@ -47,6 +47,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().all {
 dependencies {
     implementation(libs.arrow.core)
     implementation(libs.arrow.functions)
+    implementation(libs.arrow.raise.ktor.server)
     implementation(libs.arrow.fx.coroutines)
     implementation(libs.arrow.resilience)
     implementation(libs.arrow.suspendapp)
@@ -89,7 +90,6 @@ dependencies {
     testImplementation(testLibs.testcontainers)
     testImplementation(testLibs.testcontainers.postgresql)
     testImplementation(testLibs.turbine)
-    testImplementation(kotlin("test"))
 }
 
 application {

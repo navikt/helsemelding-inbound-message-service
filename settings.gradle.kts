@@ -35,6 +35,7 @@ dependencyResolutionManagement {
 
             library("arrow-core", "io.arrow-kt", "arrow-core").versionRef("arrow")
             library("arrow-functions", "io.arrow-kt", "arrow-functions").versionRef("arrow")
+            library("arrow-raise-ktor-server", "io.arrow-kt", "arrow-raise-ktor-server").versionRef("arrow")
             library("arrow-fx-coroutines", "io.arrow-kt", "arrow-fx-coroutines").versionRef("arrow")
             library("arrow-resilience", "io.arrow-kt", "arrow-resilience").versionRef("arrow")
             library("arrow-suspendapp", "io.arrow-kt", "suspendapp").versionRef("arrow")

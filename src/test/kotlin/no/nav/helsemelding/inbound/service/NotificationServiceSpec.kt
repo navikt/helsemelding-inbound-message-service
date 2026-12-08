@@ -28,6 +28,7 @@ import no.nav.helsemelding.inbound.FakeEdiAdapterClient
 import no.nav.helsemelding.inbound.FakeMessagePublisher
 import no.nav.helsemelding.inbound.FakeMessageRepository
 import no.nav.helsemelding.inbound.FakeValidationService
+import no.nav.helsemelding.inbound.buildSuccessfulPublishingResult
 import no.nav.helsemelding.inbound.config
 import no.nav.helsemelding.inbound.metrics.CustomMetrics
 import no.nav.helsemelding.inbound.metrics.FakeMetrics
@@ -38,8 +39,6 @@ import no.nav.helsemelding.inbound.model.ProcessingResult
 import no.nav.helsemelding.inbound.model.ValidationResult
 import no.nav.helsemelding.inbound.repository.MessageRepository
 import no.nav.helsemelding.messageconverter.MsgHeadMessageConverter
-import org.apache.kafka.clients.producer.RecordMetadata
-import org.apache.kafka.common.TopicPartition
 import java.util.Base64
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -62,12 +61,10 @@ class NotificationServiceSpec : StringSpec(
             repository: MessageRepository = messageRepository
         ): NotificationService = NotificationService(
             ediAdapterClient,
-            publisher,
-            attachmentClient,
-            messageConverter,
+            MessageProcessor(publisher, attachmentClient, messageConverter, validationService),
+            MessageProcessingOutcomeRecorder(repository, metrics),
             metrics,
-            repository,
-            validationService
+            repository
         )
 
         beforeEach {
@@ -853,18 +850,6 @@ class NotificationServiceSpec : StringSpec(
         }
     }
 )
-
-fun buildSuccessfulPublishingResult(): Result<RecordMetadata> {
-    val record = RecordMetadata(
-        TopicPartition("test", 0),
-        0L,
-        0,
-        System.currentTimeMillis(),
-        0,
-        0
-    )
-    return Result.success(record)
-}
 
 fun readFileToString(path: String): String {
     return NotificationServiceSpec::class.java.classLoader.getResource(path)!!.readText()

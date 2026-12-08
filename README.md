@@ -2,7 +2,19 @@
 
 Application responsible for processing incoming messages to NAV.
 
-## Overview
+## HTTP endpoint
+
+The endpoint returns an empty `202 Accepted` once the message has been admitted for background
+processing. The message remains in memory until processed, so a shutdown can interrupt delivery.
+
+Both HTTP and EDI submissions use `MessageProcessor` to extract the XML message ID, calculate the
+content hash, validate the message, store attachments, and publish the dialog message to Kafka.
+Both flows use `MessageProcessingOutcomeRecorder` to record the result. For outcomes with a known
+message ID, the HTTP flow publishes `{"status":"OK"}` for successful processing. Other results
+include the `ProcessingResult` name as `reason`, for example
+`{"status":"REJECTED","reason":"DUPLICATE_MESSAGE_DETECTED"}`.
+
+## EDI notifications
 
 `NotificationService` consumes EDI Adapter V3 unread notifications using
 `streamUnreadNotifications`. MSH is configured with notification channel `API` at startup.
@@ -18,7 +30,7 @@ The services share notification ownership:
 For `NEW_MESSAGE`, inbound:
 
 1. Fetches and decodes the Base64 XML business document.
-2. Calculates the content hash using `MsgHeadMessageConverter.calculateContentHash`, then extracts the XML message ID and attachments.
+2. Extracts the XML message ID, calculates the content hash, and separates attachments from the document.
 3. Validates the split message through `ValidationService`:
    - Checks for duplicate content.
    - Scans attachments for viruses.
@@ -69,27 +81,35 @@ Failed messages are not retried.
 |---|---|
 | `ediAdapter.receiverHerId` | Receiver HER ID; `RECEIVER_HER_ID`, default `8142519` |
 | `ediAdapter.scope` | Azure scope for EDI Adapter |
+| `azureAuth.issuer` | Name of the Entra ID authentication provider |
+| `azureAuth.discoveryUrl` | Entra ID discovery URL from `AZURE_APP_WELL_KNOWN_URL` |
+| `azureAuth.acceptedAudience` | Token audience from `AZURE_APP_CLIENT_ID` |
+| `azureAuth.security.clientsWithWriteAccess` | Client IDs allowed to submit messages over HTTP |
+| `kafka.topics.statusMessage` | Processing status topic for HTTP submissions |
 
 Polling settings have been removed. Replace any `POLLER_HER_ID` environment override with
 `RECEIVER_HER_ID`.
 
 ## Local development
 
+Set the Entra ID discovery URL and client ID to match the local identity provider when running the HTTP server.
+
 For local message processing, replace the notification service's external dependencies in `App.kt`:
 
 ```kotlin
 val messageRepository = ExposedMessageRepository(deps.database)
+val metrics = FakeMetrics()
 
 val notificationService = NotificationService(
     LocalEdiAdapterClient(),
-    LocalMessagePublisher(),
-    LocalAttachmentClient(),
-    MsgHeadMessageConverter(),
-    FakeMetrics(),
-    ExposedMessageRepository(deps.database),
-    MessageValidationService(
-        deps.clamAvClient,
-        ExposedMessageRepository(deps.database)
-    )
+    MessageProcessor(
+        LocalMessagePublisher(),
+        LocalAttachmentClient(),
+        MsgHeadMessageConverter(),
+        MessageValidationService(deps.clamAvClient, messageRepository)
+    ),
+    MessageProcessingOutcomeRecorder(messageRepository, metrics),
+    metrics,
+    messageRepository
 )
 ```

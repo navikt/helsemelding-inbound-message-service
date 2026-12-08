@@ -12,10 +12,20 @@ import kotlin.time.Duration
 data class Config(
     val server: Server,
     val ediAdapter: EdiAdapter,
+    val azureAuth: AzureAuth,
     val kafka: Kafka,
     val database: Database,
     val clamAv: ClamAv
 )
+
+data class AzureAuth(
+    val issuer: String,
+    val discoveryUrl: String,
+    val acceptedAudience: String,
+    val security: Security
+) {
+    data class Security(val clientsWithWriteAccess: List<String>)
+}
 
 data class ClamAv(
     val url: String
@@ -90,7 +100,8 @@ data class Kafka(
 }
 
 data class Topics(
-    val dialogMessage: String
+    val dialogMessage: String,
+    val statusMessage: String
 )
 
 @JvmInline
