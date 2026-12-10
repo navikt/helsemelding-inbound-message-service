@@ -55,7 +55,7 @@ spec:
       cpu: "200m"
       memory: "512Mi"
   ingresses:
-    - "https://inbound-message-service.intern.dev.nav.no"
+    - "https://helsemelding-inbound-message-service.intern.dev.nav.no"
   vault:
     enabled: true
     paths:
@@ -74,6 +74,12 @@ spec:
       rules:
         - application: azure-token-generator
           namespace: aura
+          cluster: dev-gcp
+        - application: ebms-send-in
+          namespace: team-emottak
+          cluster: dev-fss
+        - application: message-generator
+          namespace: helsemelding
           cluster: dev-gcp
   gcp:
     sqlInstances:
