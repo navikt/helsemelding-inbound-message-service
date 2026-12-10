@@ -47,7 +47,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().all {
 dependencies {
     implementation(libs.arrow.core)
     implementation(libs.arrow.functions)
-    implementation(libs.arrow.raise.ktor.server)
     implementation(libs.arrow.fx.coroutines)
     implementation(libs.arrow.resilience)
     implementation(libs.arrow.suspendapp)
@@ -69,6 +68,8 @@ dependencies {
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.openapi)
+    implementation(libs.ktor.swagger.ui)
     implementation(libs.kotlin.logging)
     implementation(libs.token.validation.ktor.v3)
     implementation(libs.kotlin.kafka)

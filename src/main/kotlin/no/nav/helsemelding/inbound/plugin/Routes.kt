@@ -1,9 +1,8 @@
 package no.nav.helsemelding.inbound.plugin
 
-import arrow.core.raise.context.ensure
-import arrow.raise.ktor.server.response.Response
-import arrow.raise.ktor.server.routing.postOrRaise
-import io.ktor.http.ContentType
+import io.github.smiley4.ktoropenapi.openApi
+import io.github.smiley4.ktoropenapi.post
+import io.github.smiley4.ktorswaggerui.swaggerUI
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
@@ -17,31 +16,45 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.micrometer.prometheus.PrometheusMeterRegistry
 import no.nav.helsemelding.inbound.config
-import no.nav.helsemelding.inbound.service.MessageService
-
-private val supportedXmlContentTypes = listOf(ContentType.Application.Xml, ContentType.Text.Xml)
+import no.nav.helsemelding.inbound.plugin.MessagesApi.postMessageDocs
+import no.nav.helsemelding.inbound.plugin.MessagesApi.supportedXmlContentTypes
 
 internal fun Application.configureRoutes(
     registry: PrometheusMeterRegistry,
-    messageService: MessageService
+    handleMessage: (String) -> Unit
 ) {
     routing {
+        swaggerRoutes()
         internalRoutes(registry)
         authenticate(config().azureAuth.issuer) {
-            externalRoutes(messageService::handle)
+            externalRoutes(handleMessage)
         }
     }
 }
 
-internal fun Route.externalRoutes(handleMessage: (String) -> Unit) =
-    postOrRaise<Unit>("/messages", statusCode = HttpStatusCode.Accepted) {
-        val contentType = call.request.contentType().withoutParameters()
-        ensure(contentType in supportedXmlContentTypes) {
-            Response.empty(HttpStatusCode.UnsupportedMediaType)
-        }
-
-        handleMessage(call.receiveText())
+private fun Route.swaggerRoutes() {
+    route("api.json") {
+        openApi()
     }
+    route("swagger") {
+        swaggerUI("/api.json")
+    }
+}
+
+private fun Route.externalRoutes(handleMessage: (String) -> Unit) {
+    route("/api/v1") {
+        post("/messages", postMessageDocs) {
+            when (call.request.contentType().withoutParameters()) {
+                in supportedXmlContentTypes -> {
+                    handleMessage(call.receiveText())
+                    call.respond(HttpStatusCode.Accepted)
+                }
+
+                else -> call.respond(HttpStatusCode.UnsupportedMediaType)
+            }
+        }
+    }
+}
 
 fun Route.internalRoutes(registry: PrometheusMeterRegistry) {
     get("/prometheus") {

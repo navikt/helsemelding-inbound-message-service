@@ -18,6 +18,7 @@ import no.nav.helsemelding.ediadapter.model.v3.SetMshConfigurationsRequest
 import no.nav.helsemelding.inbound.metrics.CustomMetrics
 import no.nav.helsemelding.inbound.plugin.configureAuthentication
 import no.nav.helsemelding.inbound.plugin.configureMetrics
+import no.nav.helsemelding.inbound.plugin.configureOpenApi
 import no.nav.helsemelding.inbound.plugin.configureRoutes
 import no.nav.helsemelding.inbound.publisher.DialogMessagePublisher
 import no.nav.helsemelding.inbound.publisher.StatusMessagePublisher
@@ -90,7 +91,8 @@ internal fun inboundModule(
     return {
         configureMetrics(meterRegistry)
         configureAuthentication()
-        configureRoutes(meterRegistry, messageService)
+        configureOpenApi()
+        configureRoutes(meterRegistry, messageService::handle)
     }
 }
 

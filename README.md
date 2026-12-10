@@ -4,11 +4,11 @@ Application responsible for processing incoming messages to NAV.
 
 ## HTTP endpoint
 
-`POST /messages` accepts EDI 1.0 XML over HTTP. It returns an empty `202 Accepted` after scheduling
+`POST /api/v1/messages` accepts EDI 1.0 XML over HTTP. It returns an empty `202 Accepted` after scheduling
 the message for background processing. The message remains in memory until processed, so a shutdown
 can interrupt delivery.
 
-`MessageProcessorService` handles both the EDI 1.0 XML submitted via `POST /messages` and the EDI 2.0
+`MessageProcessorService` handles both the EDI 1.0 XML submitted via `POST /api/v1/messages` and the EDI 2.0
 business documents fetched over HTTP from the EDI Adapter. It extracts the XML message ID, calculates
 the content hash, validates the message, stores attachments, and publishes the dialog message to Kafka.
 `MessageOutcomeService` records the result for both flows.

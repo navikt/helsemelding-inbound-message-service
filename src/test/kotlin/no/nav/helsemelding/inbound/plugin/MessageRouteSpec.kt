@@ -10,14 +10,15 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.withCharset
-import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.UserIdPrincipal
-import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.bearer
-import io.ktor.server.routing.routing
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import io.micrometer.prometheus.PrometheusConfig.DEFAULT
+import io.micrometer.prometheus.PrometheusMeterRegistry
 import no.nav.helsemelding.inbound.config
 import kotlin.text.Charsets.ISO_8859_1
 
@@ -34,10 +35,8 @@ class MessageRouteSpec : StringSpec(
 
             for ((type, body) in requests) {
                 val received = mutableListOf<String>()
-                testApplication {
-                    application { configureAuthenticatedRoutes { received.add(it) } }
-
-                    val response = client.post("/messages") {
+                testMessageRoutes({ received.add(it) }) {
+                    val response = client.post("/api/v1/messages") {
                         bearerAuth(token)
                         contentType(type)
                         setBody(body)
@@ -51,16 +50,14 @@ class MessageRouteSpec : StringSpec(
         }
 
         "post rejects unauthenticated requests and unsupported content types" {
-            testApplication {
-                application { configureAuthenticatedRoutes { error("Unexpected message submission") } }
-
-                val unauthenticated = client.post("/messages") {
+            testMessageRoutes {
+                val unauthenticated = client.post("/api/v1/messages") {
                     contentType(ContentType.Application.Xml)
                     setBody(xml)
                 }
                 unauthenticated.status shouldBe HttpStatusCode.Unauthorized
 
-                val unsupported = client.post("/messages") {
+                val unsupported = client.post("/api/v1/messages") {
                     bearerAuth(token)
                     contentType(ContentType.Text.Plain)
                     setBody(xml)
@@ -71,14 +68,21 @@ class MessageRouteSpec : StringSpec(
     }
 )
 
-private fun Application.configureAuthenticatedRoutes(handleMessage: (String) -> Unit) {
-    val issuer = config().azureAuth.issuer
-    install(Authentication) {
-        bearer(issuer) {
-            authenticate { credential -> UserIdPrincipal(credential.token) }
+private fun testMessageRoutes(
+    handleMessage: (String) -> Unit = { error("Unexpected message submission") },
+    block: suspend ApplicationTestBuilder.() -> Unit
+) =
+    testApplication {
+        application {
+            val registry = PrometheusMeterRegistry(DEFAULT)
+            monitor.subscribe(ApplicationStopped) { registry.close() }
+            install(Authentication) {
+                bearer(config().azureAuth.issuer) {
+                    authenticate { credential -> UserIdPrincipal(credential.token) }
+                }
+            }
+            configureOpenApi()
+            configureRoutes(registry, handleMessage)
         }
+        block()
     }
-    routing {
-        authenticate(issuer) { externalRoutes(handleMessage) }
-    }
-}
