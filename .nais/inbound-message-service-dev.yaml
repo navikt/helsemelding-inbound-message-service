@@ -75,6 +75,9 @@ spec:
         - application: azure-token-generator
           namespace: aura
           cluster: dev-gcp
+        - application: ebms-send-in
+          namespace: team-emottak
+          cluster: dev-fss
   gcp:
     sqlInstances:
       - type: POSTGRES_17
