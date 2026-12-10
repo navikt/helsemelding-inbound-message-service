@@ -78,6 +78,9 @@ spec:
         - application: ebms-send-in
           namespace: team-emottak
           cluster: dev-fss
+        - application: message-generator
+          namespace: helsemelding
+          cluster: dev-gcp
   gcp:
     sqlInstances:
       - type: POSTGRES_17
