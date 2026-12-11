@@ -8,11 +8,9 @@ import kotlin.uuid.Uuid
 class FakeStatusPublisher : StatusPublisher {
     var publishCount = 0
         private set
-    var publishedMessageId: Uuid? = null
+    var publishedKey: Uuid? = null
         private set
     var publishedResult: ProcessingResult? = null
-        private set
-    var publishedTrackingId: Uuid? = null
         private set
 
     private var publishingResult: Result<RecordMetadata>? = null
@@ -22,14 +20,12 @@ class FakeStatusPublisher : StatusPublisher {
     }
 
     override suspend fun publish(
-        messageId: Uuid,
-        result: ProcessingResult,
-        trackingId: Uuid
+        key: Uuid,
+        result: ProcessingResult
     ): Result<RecordMetadata> {
         publishCount++
-        publishedMessageId = messageId
+        publishedKey = key
         publishedResult = result
-        publishedTrackingId = trackingId
 
         return checkNotNull(publishingResult) { "Publishing result is not set" }
     }

@@ -32,7 +32,7 @@ kind: Topic
 metadata:
   labels:
     team: helsemelding
-  name: in.xml.status.edi1
+  name: dialog.in.xml.status.edi1
   namespace: helsemelding
 spec:
   pool: nav-dev
