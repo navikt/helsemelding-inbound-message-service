@@ -30,7 +30,7 @@ internal class MessageService(
             }
             .onRight { outcome ->
                 outcome.messageId?.let { messageId ->
-                    statusPublisher.publish(messageId, outcome.result, trackingId)
+                    statusPublisher.publish(messageId, outcome.result)
                         .onFailure { metrics.registerIncomingMessageFailed(ErrorTypeTag.PUBLISHING_STATUS_FAILED) }
                 }
             }

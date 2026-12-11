@@ -38,10 +38,9 @@ class MessageServiceSpec : StringSpec(
                 handleMessage(xml, publisher, repository, validationResult = validationResult)
 
                 publisher.publishCount shouldBe 1
-                publisher.publishedMessageId shouldBe messageId
+                publisher.publishedKey shouldBe messageId
                 publisher.publishedResult shouldBe expectedResult
-                val trackingId = checkNotNull(publisher.publishedTrackingId)
-                repository.findByExternalMessageId(trackingId)?.result shouldBe expectedResult
+                repository.savedMessages.single().result shouldBe expectedResult
             }
         }
 

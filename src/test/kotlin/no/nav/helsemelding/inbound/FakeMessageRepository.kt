@@ -10,6 +10,9 @@ class FakeMessageRepository : MessageRepository {
     private val messages = mutableMapOf<Uuid, ProcessedMessage>()
     private var idCounter = 0L
 
+    val savedMessages: List<ProcessedMessage>
+        get() = messages.values.toList()
+
     override suspend fun save(
         externalMessageId: Uuid,
         receivedAt: Instant,

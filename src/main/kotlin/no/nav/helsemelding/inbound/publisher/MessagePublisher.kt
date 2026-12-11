@@ -47,19 +47,18 @@ class DialogMessagePublisher(
             publishCatching(producerRecord)
         }
             .onSuccess {
-                log.info { "Published incoming message $key to $dialogMessageTopic" }
+                log.info { "Published incoming message with $key to: $dialogMessageTopic" }
             }
             .onFailure { t ->
-                log.error(t) { "Failed publishing incoming message: $key" }
+                log.error(t) { "Failed publishing incoming message with key: $key" }
             }
     }
 }
 
 fun interface StatusPublisher {
     suspend fun publish(
-        messageId: Uuid,
-        result: ProcessingResult,
-        trackingId: Uuid
+        key: Uuid,
+        result: ProcessingResult
     ): Result<RecordMetadata>
 }
 
@@ -72,22 +71,24 @@ class StatusMessagePublisher(
     })
 
     override suspend fun publish(
-        messageId: Uuid,
-        result: ProcessingResult,
-        trackingId: Uuid
+        key: Uuid,
+        result: ProcessingResult
     ): Result<RecordMetadata> {
         val statusMessageTopic = config().kafka.topics.statusMessage
         val statusMessage = StatusMessage.from(result)
 
         val producerRecord = ProducerRecord(
             statusMessageTopic,
-            messageId.toString(),
+            key.toString(),
             statusMessage.toJson().encodeToByteArray()
         )
 
         return publishRecord(producerRecord)
-            .onFailure { failure ->
-                log.error(failure) { "Failed publishing status for submitted message $trackingId" }
+            .onSuccess {
+                log.info { "Published EDI 1.0 status message with key $key to: $statusMessageTopic" }
+            }
+            .onFailure { t ->
+                log.error(t) { "Failed publishing EDI 1.0 status message with key: $key" }
             }
     }
 }
